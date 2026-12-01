@@ -1,0 +1,1918 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oxford 3000 · A1–A2 Kelime Testi</title>
+<style>
+  :root{--bg:#f4f1ea;--card:#fff;--ink:#1f2328;--muted:#6b6f76;--ok:#1f8a4c;--bad:#c4372c;--acc:#2f5bd3;--line:#e3ded3}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  .wrap{max-width:640px;margin:0 auto;padding:24px 16px 60px}
+  h1{font-size:22px;margin:0 0 4px}
+  .sub{color:var(--muted);font-size:14px;margin-bottom:18px}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+  .tabs button{border:1px solid var(--line);background:var(--card);padding:8px 12px;border-radius:999px;cursor:pointer;font-size:14px}
+  .tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center}
+  .stat b{display:block;font-size:20px}
+  .stat span{font-size:12px;color:var(--muted)}
+  .bar{height:6px;background:var(--line);border-radius:4px;overflow:hidden;margin-bottom:14px}
+  .bar i{display:block;height:100%;background:var(--ok);width:0}
+  .meta{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-bottom:10px}
+  .tr{font-size:30px;font-weight:700;margin:6px 0 4px;line-height:1.2}
+  .pos{color:var(--muted);font-size:14px;margin-bottom:16px}
+  .dots{display:flex;gap:5px;margin-bottom:16px}
+  .dots i{width:14px;height:14px;border-radius:50%;background:var(--line)}
+  .dots i.f{background:var(--ok)}
+  input{width:100%;font-size:20px;padding:12px 14px;border:2px solid var(--line);border-radius:10px;outline:none}
+  input:focus{border-color:var(--acc)}
+  .row{display:flex;gap:8px;margin-top:10px}
+  .row button{flex:1;padding:12px;font-size:16px;border-radius:10px;border:0;cursor:pointer}
+  .primary{background:var(--acc);color:#fff}
+  .ghost{background:#eef0f4;color:var(--ink)}
+  .fb{margin-top:14px;padding:12px 14px;border-radius:10px;font-size:16px;display:none}
+  .fb.ok{display:block;background:#e6f4ec;color:var(--ok)}
+  .fb.bad{display:block;background:#fbe9e7;color:var(--bad)}
+  .list{max-height:420px;overflow:auto}
+  .item{display:flex;justify-content:space-between;padding:8px 4px;border-bottom:1px solid var(--line);font-size:15px}
+  .item small{color:var(--muted)}
+  .empty{color:var(--muted);text-align:center;padding:20px}
+  .danger{background:none;border:0;color:var(--bad);cursor:pointer;font-size:13px;margin-top:16px}
+  select{font-size:14px;padding:6px 8px;border-radius:8px;border:1px solid var(--line)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Oxford 3000 · A1–A2 Kelime Testi</h1>
+  <div class="sub">Türkçesini gör, İngilizcesini yaz. Bir kelime <b>5 kez</b> doğru bilinince ezberlenmiş sayılır.</div>
+
+  <div class="stats">
+    <div class="stat"><b id="sTotal">0</b><span>Toplam</span></div>
+    <div class="stat"><b id="sLearned">0</b><span>Ezberlendi</span></div>
+    <div class="stat"><b id="sWork">0</b><span>Çalışılıyor</span></div>
+    <div class="stat"><b id="sWrong">0</b><span>Yanlışlar</span></div>
+  </div>
+  <div class="bar"><i id="pbar"></i></div>
+
+  <div class="tabs">
+    <button data-mode="A1" class="on">A1</button>
+    <button data-mode="A2">A2</button>
+    <button data-mode="ALL">A1 + A2</button>
+    <button data-mode="WRONG">Yanlışlarım</button>
+    <button data-view="wrongList">Yanlış listesi</button>
+    <button data-view="learnedList">Ezberlenenler</button>
+  </div>
+
+  <div class="card" id="quiz">
+    <div class="meta"><span id="lvl"></span><span id="cnt"></span></div>
+    <div class="tr" id="qTr"></div>
+    <div class="pos" id="qPos"></div>
+    <div class="dots" id="dots"></div>
+    <input id="ans" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="İngilizcesini yaz, Enter'a bas">
+    <div class="row">
+      <button class="ghost" id="hint">İpucu</button>
+      <button class="ghost" id="skip">Bilmiyorum</button>
+      <button class="primary" id="check">Kontrol et</button>
+    </div>
+    <div class="fb" id="fb"></div>
+  </div>
+
+  <div class="card" id="listView" style="display:none">
+    <div class="meta"><b id="listTitle"></b><button class="ghost" id="back" style="border:0;border-radius:8px;padding:6px 10px;cursor:pointer">Teste dön</button></div>
+    <div class="list" id="list"></div>
+  </div>
+
+  <button class="danger" id="reset">İlerlemeyi sıfırla</button>
+</div>
+
+<!-- Kelime verisi: ingilizce | türkçe | tür   (alternatif cevaplar / ile ayrılır) -->
+<script type="text/plain" id="A1">
+a/an|bir (belgisiz tanımlık)|art.
+about|hakkında|prep.
+above|yukarısında, üstünde|prep.
+across|karşısına, boyunca|prep.
+action|eylem, hareket|n.
+activity|etkinlik, aktivite|n.
+actor|aktör, erkek oyuncu|n.
+actress|aktris, kadın oyuncu|n.
+add|eklemek|v.
+address|adres|n.
+adult|yetişkin|n.
+advice|tavsiye, öğüt|n.
+afraid|korkmuş|adj.
+after|-den sonra|prep.
+afternoon|öğleden sonra|n.
+again|tekrar, yine|adv.
+age|yaş|n.
+ago|önce (zaman)|adv.
+agree|katılmak, aynı fikirde olmak|v.
+air|hava|n.
+airport|havalimanı|n.
+all|hepsi, bütün|det.
+also|ayrıca, de/da|adv.
+always|her zaman|adv.
+amazing|şaşırtıcı, harika|adj.
+and|ve|conj.
+angry|kızgın|adj.
+animal|hayvan|n.
+another|başka bir|det.
+answer|cevap|n.
+any|hiç, herhangi|det.
+anyone|herhangi biri|pron.
+anything|herhangi bir şey|pron.
+apartment|apartman dairesi|n.
+apple|elma|n.
+April|Nisan|n.
+area|alan, bölge|n.
+arm|kol|n.
+around|etrafında|prep.
+arrive|varmak, ulaşmak|v.
+art|sanat|n.
+article|makale|n.
+artist|sanatçı|n.
+as|olarak, gibi|prep.
+ask|sormak|v.
+at|-de/-da (yer, saat)|prep.
+August|Ağustos|n.
+aunt|teyze, hala|n.
+autumn|sonbahar|n.
+away|uzakta, uzağa|adv.
+baby|bebek|n.
+back|sırt|n.
+bad|kötü|adj.
+bag|çanta|n.
+ball|top|n.
+banana|muz|n.
+band|müzik grubu|n.
+bank|banka|n.
+bath|küvet, banyo yapma|n.
+bathroom|banyo|n.
+be|olmak|v.
+beach|plaj, sahil|n.
+beautiful|güzel|adj.
+because|çünkü|conj.
+become|olmak, haline gelmek|v.
+bed|yatak|n.
+bedroom|yatak odası|n.
+beer|bira|n.
+before|-den önce|prep.
+begin|başlamak|v.
+beginning|başlangıç|n.
+behind|arkasında|prep.
+believe|inanmak|v.
+below|aşağısında, altında|prep.
+best|en iyi|adj.
+better|daha iyi|adj.
+between|arasında|prep.
+bicycle|bisiklet|n.
+big|büyük|adj.
+bike|bisiklet|n.
+bill|fatura, hesap|n.
+bird|kuş|n.
+birthday|doğum günü|n.
+black|siyah|adj.
+blog|blog|n.
+blonde|sarışın|adj.
+blue|mavi|adj.
+boat|tekne|n.
+body|vücut|n.
+book|kitap|n.
+boot|bot, çizme|n.
+bored|sıkılmış|adj.
+boring|sıkıcı|adj.
+born|doğmuş (doğmak)|v.
+both|her ikisi|det.
+bottle|şişe|n.
+box|kutu|n.
+boy|erkek çocuk|n.
+boyfriend|erkek arkadaş (sevgili)|n.
+bread|ekmek|n.
+break|kırmak|v.
+breakfast|kahvaltı|n.
+bring|getirmek|v.
+brother|erkek kardeş|n.
+brown|kahverengi|adj.
+build|inşa etmek|v.
+building|bina|n.
+bus|otobüs|n.
+business|iş, ticaret|n.
+busy|meşgul|adj.
+but|ama, fakat|conj.
+butter|tereyağı|n.
+buy|satın almak|v.
+by|tarafından, yanında|prep.
+bye|hoşça kal|exclam.
+cafe/café|kafe|n.
+cake|kek, pasta|n.
+call|aramak (telefonla), seslenmek|v.
+camera|kamera, fotoğraf makinesi|n.
+can|-ebilmek|modal
+cannot/can't|-emez, yapamaz|modal
+capital|başkent|n.
+car|araba|n.
+card|kart|n.
+career|kariyer|n.
+carrot|havuç|n.
+carry|taşımak|v.
+cat|kedi|n.
+CD|CD|n.
+cent|sent|n.
+centre/center|merkez|n.
+century|yüzyıl|n.
+chair|sandalye|n.
+change|değiştirmek|v.
+chart|grafik, çizelge|n.
+cheap|ucuz|adj.
+check|kontrol etmek|v.
+cheese|peynir|n.
+chicken|tavuk|n.
+child|çocuk|n.
+chocolate|çikolata|n.
+choose|seçmek|v.
+cinema|sinema|n.
+city|şehir|n.
+class|sınıf, ders|n.
+classroom|sınıf (oda)|n.
+clean|temiz|adj.
+climb|tırmanmak|v.
+clock|saat (duvar saati)|n.
+close|kapatmak|v.
+clothes|kıyafetler|n.
+club|kulüp|n.
+coat|palto, mont|n.
+coffee|kahve|n.
+cold|soğuk|adj.
+college|kolej, yüksekokul|n.
+colour/color|renk|n.
+come|gelmek|v.
+common|yaygın, ortak|adj.
+company|şirket|n.
+compare|karşılaştırmak|v.
+complete|tamamlamak|v.
+computer|bilgisayar|n.
+concert|konser|n.
+conversation|sohbet, konuşma|n.
+cook|pişirmek, yemek yapmak|v.
+cooking|yemek pişirme|n.
+cool|serin; havalı|adj.
+correct|doğru|adj.
+cost|mal olmak, tutmak|v.
+could|-ebilirdi, -ebildi|modal
+country|ülke|n.
+course|kurs|n.
+cousin|kuzen|n.
+cow|inek|n.
+cream|krema|n.
+create|yaratmak, oluşturmak|v.
+culture|kültür|n.
+cup|fincan|n.
+customer|müşteri|n.
+cut|kesmek|v.
+dad|baba|n.
+dance|dans etmek|v.
+dancer|dansçı|n.
+dancing|dans etme|n.
+dangerous|tehlikeli|adj.
+dark|karanlık|adj.
+date|tarih (gün)|n.
+daughter|kız evlat|n.
+day|gün|n.
+dear|sevgili (mektupta)|adj.
+December|Aralık|n.
+decide|karar vermek|v.
+delicious|lezzetli|adj.
+describe|tarif etmek, betimlemek|v.
+description|tanım, betimleme|n.
+design|tasarım|n.
+desk|çalışma masası|n.
+detail|ayrıntı|n.
+dialogue/dialog|diyalog|n.
+dictionary|sözlük|n.
+die|ölmek|v.
+diet|diyet, beslenme|n.
+difference|fark|n.
+different|farklı|adj.
+difficult|zor|adj.
+dinner|akşam yemeği|n.
+dirty|kirli|adj.
+discuss|tartışmak, görüşmek|v.
+dish|tabak; yemek (çeşit)|n.
+do|yapmak|v.
+doctor|doktor|n.
+dog|köpek|n.
+dollar|dolar|n.
+door|kapı|n.
+down|aşağı|adv.
+downstairs|alt katta, aşağıda|adv.
+draw|çizmek (resim)|v.
+dress|elbise|n.
+drink|içmek|v.
+drive|araba sürmek|v.
+driver|sürücü, şoför|n.
+during|sırasında, boyunca|prep.
+DVD|DVD|n.
+each|her bir|det.
+ear|kulak|n.
+early|erken|adj.
+east|doğu|n.
+easy|kolay|adj.
+eat|yemek yemek|v.
+egg|yumurta|n.
+eight|sekiz|num.
+eighteen|on sekiz|num.
+eighty|seksen|num.
+elephant|fil|n.
+eleven|on bir|num.
+else|başka|adv.
+email/e-mail|e-posta|n.
+end|son|n.
+enjoy|keyif almak, tadını çıkarmak|v.
+enough|yeterli|det.
+euro|avro|n.
+even|bile|adv.
+evening|akşam|n.
+event|olay, etkinlik|n.
+ever|hiç (soru: hiç ... mi)|adv.
+every|her|det.
+everybody|herkes|pron.
+everyone|herkes|pron.
+everything|her şey|pron.
+exam|sınav|n.
+example|örnek|n.
+excited|heyecanlı|adj.
+exciting|heyecan verici|adj.
+exercise|egzersiz, alıştırma|n.
+expensive|pahalı|adj.
+explain|açıklamak|v.
+extra|ekstra, fazladan|adj.
+eye|göz|n.
+face|yüz (surat)|n.
+fact|gerçek, olgu|n.
+fall|düşmek|v.
+false|yanlış (doğru değil)|adj.
+family|aile|n.
+famous|ünlü|adj.
+fantastic|harika, muhteşem|adj.
+far|uzak|adv.
+farm|çiftlik|n.
+farmer|çiftçi|n.
+fast|hızlı|adj.
+fat|şişman|adj.
+father|baba|n.
+favourite/favorite|en sevilen, favori|adj.
+February|Şubat|n.
+feel|hissetmek|v.
+feeling|duygu, his|n.
+festival|festival|n.
+few|az, birkaç|det.
+fifteen|on beş|num.
+fifth|beşinci|num.
+fifty|elli|num.
+fill|doldurmak|v.
+film|film|n.
+final|son, final|adj.
+find|bulmak|v.
+fine|iyi, güzel|adj.
+finish|bitirmek|v.
+fire|ateş, yangın|n.
+first|birinci, ilk|num.
+fish|balık|n.
+five|beş|num.
+flat|daire (ev)|n.
+flight|uçuş|n.
+floor|zemin, kat|n.
+flower|çiçek|n.
+fly|uçmak|v.
+follow|takip etmek|v.
+food|yiyecek|n.
+foot|ayak|n.
+football|futbol|n.
+for|için|prep.
+forget|unutmak|v.
+form|form|n.
+forty|kırk|num.
+four|dört|num.
+fourteen|on dört|num.
+fourth|dördüncü|num.
+free|özgür; bedava|adj.
+Friday|Cuma|n.
+friend|arkadaş|n.
+friendly|arkadaş canlısı|adj.
+from|-den/-dan|prep.
+front|ön|n.
+fruit|meyve|n.
+full|dolu|adj.
+fun|eğlence|n.
+funny|komik|adj.
+future|gelecek|n.
+game|oyun|n.
+garden|bahçe|n.
+geography|coğrafya|n.
+get|almak, elde etmek|v.
+girl|kız çocuk|n.
+girlfriend|kız arkadaş (sevgili)|n.
+give|vermek|v.
+glass|bardak; cam|n.
+go|gitmek|v.
+good|iyi|adj.
+goodbye|hoşça kal, güle güle|exclam.
+grandfather|büyükbaba, dede|n.
+grandmother|büyükanne, nine|n.
+grandparent|büyükanne veya büyükbaba|n.
+great|harika, büyük|adj.
+green|yeşil|adj.
+grey/gray|gri|adj.
+group|grup|n.
+grow|büyümek, yetiştirmek|v.
+guess|tahmin etmek|v.
+guitar|gitar|n.
+gym|spor salonu|n.
+hair|saç|n.
+half|yarım, yarı|n.
+hand|el|n.
+happen|olmak, meydana gelmek|v.
+happy|mutlu|adj.
+hard|zor; sert|adj.
+hat|şapka|n.
+hate|nefret etmek|v.
+have|sahip olmak|v.
+have to|zorunda olmak|modal
+he|o (erkek)|pron.
+head|baş, kafa|n.
+health|sağlık|n.
+healthy|sağlıklı|adj.
+hear|duymak|v.
+hello|merhaba|exclam.
+help|yardım etmek|v.
+her|onu, onun (kadın)|pron.
+here|burada, buraya|adv.
+hey|hey!|exclam.
+hi|selam|exclam.
+high|yüksek|adj.
+him|onu, ona (erkek)|pron.
+his|onun (erkek)|det.
+history|tarih (bilim)|n.
+hobby|hobi|n.
+holiday|tatil|n.
+home|ev, yuva|n.
+homework|ev ödevi|n.
+hope|umut etmek|v.
+horse|at|n.
+hospital|hastane|n.
+hot|sıcak|adj.
+hotel|otel|n.
+hour|saat (60 dakika)|n.
+house|ev|n.
+how|nasıl|adv.
+however|ancak, bununla birlikte|adv.
+hundred|yüz (sayı)|num.
+hungry|aç|adj.
+husband|koca, eş (erkek)|n.
+I|ben|pron.
+ice|buz|n.
+ice cream|dondurma|n.
+idea|fikir|n.
+if|eğer|conj.
+imagine|hayal etmek|v.
+important|önemli|adj.
+improve|geliştirmek|v.
+in|içinde|prep.
+include|içermek, dahil etmek|v.
+information|bilgi|n.
+interest|ilgi|n.
+interested|ilgili, ilgilenen|adj.
+interesting|ilginç|adj.
+internet|internet|n.
+interview|röportaj, mülakat|n.
+into|içine|prep.
+introduce|tanıtmak|v.
+island|ada|n.
+it|o (cansız/hayvan)|pron.
+its|onun (cansız/hayvan)|det.
+jacket|ceket|n.
+January|Ocak|n.
+jeans|kot pantolon|n.
+job|iş, meslek|n.
+join|katılmak|v.
+journey|yolculuk|n.
+juice|meyve suyu|n.
+July|Temmuz|n.
+June|Haziran|n.
+just|sadece; az önce|adv.
+keep|tutmak, saklamak|v.
+key|anahtar|n.
+kilometre/kilometer|kilometre|n.
+kind|tür, çeşit|n.
+kitchen|mutfak|n.
+know|bilmek|v.
+land|kara, arazi|n.
+language|dil (lisan)|n.
+large|büyük, geniş|adj.
+last|son, sonuncu|adj.
+late|geç|adj.
+later|daha sonra|adv.
+laugh|gülmek|v.
+learn|öğrenmek|v.
+leave|ayrılmak, terk etmek|v.
+left|sol|adj.
+leg|bacak|n.
+lesson|ders|n.
+let|izin vermek|v.
+letter|mektup; harf|n.
+library|kütüphane|n.
+lie|uzanmak|v.
+life|hayat|n.
+light|ışık|n.
+like|gibi|prep.
+like|sevmek, hoşlanmak|v.
+line|çizgi, satır|n.
+lion|aslan|n.
+list|liste|n.
+listen|dinlemek|v.
+little|küçük|adj.
+live|yaşamak|v.
+local|yerel|adj.
+long|uzun|adj.
+look|bakmak|v.
+lose|kaybetmek|v.
+lot|çok (a lot of)|pron.
+love|sevmek, aşık olmak|v.
+lunch|öğle yemeği|n.
+machine|makine|n.
+magazine|dergi|n.
+main|ana, başlıca|adj.
+make|yapmak, üretmek|v.
+man|adam|n.
+many|birçok (sayılabilen)|det.
+map|harita|n.
+March|Mart|n.
+market|pazar, market|n.
+married|evli|adj.
+match|maç|n.
+May|Mayıs|n.
+maybe|belki|adv.
+me|beni, bana|pron.
+meal|öğün, yemek|n.
+mean|anlamına gelmek|v.
+meaning|anlam|n.
+meat|et|n.
+meet|buluşmak, tanışmak|v.
+meeting|toplantı|n.
+member|üye|n.
+menu|menü|n.
+message|mesaj|n.
+metre/meter|metre|n.
+midnight|gece yarısı|n.
+mile|mil|n.
+milk|süt|n.
+million|milyon|num.
+minute|dakika|n.
+miss|özlemek; kaçırmak|v.
+mistake|hata|n.
+model|model|n.
+modern|modern|adj.
+moment|an|n.
+Monday|Pazartesi|n.
+money|para|n.
+month|ay (takvim)|n.
+more|daha fazla|det.
+morning|sabah|n.
+most|en çok, çoğu|det.
+mother|anne|n.
+mountain|dağ|n.
+mouse|fare|n.
+mouth|ağız|n.
+move|hareket etmek; taşınmak|v.
+movie|film|n.
+much|çok (sayılamayan)|det.
+mum/mom|anne|n.
+museum|müze|n.
+music|müzik|n.
+must|-meli/-malı|modal
+my|benim|det.
+name|isim|n.
+natural|doğal|adj.
+near|yakın|prep.
+need|ihtiyaç duymak|v.
+negative|olumsuz|adj.
+neighbour/neighbor|komşu|n.
+never|asla, hiç|adv.
+new|yeni|adj.
+news|haber|n.
+newspaper|gazete|n.
+next|sonraki|adj.
+next to|yanında|prep.
+nice|hoş, güzel|adj.
+night|gece|n.
+nine|dokuz|num.
+nineteen|on dokuz|num.
+ninety|doksan|num.
+no|hayır|exclam.
+no one/no-one|hiç kimse|pron.
+nobody|hiç kimse|pron.
+north|kuzey|n.
+nose|burun|n.
+not|değil|adv.
+note|not|n.
+nothing|hiçbir şey|pron.
+November|Kasım|n.
+now|şimdi|adv.
+number|sayı, numara|n.
+nurse|hemşire|n.
+object|nesne|n.
+o'clock|saat ... (tam saat)|adv.
+October|Ekim|n.
+of|-in/-ın (iyelik)|prep.
+off|kapalı; uzağa|adv.
+office|ofis|n.
+often|sık sık|adv.
+oh|ah!, oh!|exclam.
+OK/okay|tamam|exclam.
+old|yaşlı, eski|adj.
+on|üstünde|prep.
+once|bir kez|adv.
+one|bir|num.
+onion|soğan|n.
+online|çevrimiçi|adj.
+only|sadece|adv.
+open|açmak|v.
+opinion|fikir, görüş|n.
+opposite|karşısında, zıt|prep.
+or|veya|conj.
+orange|portakal; turuncu|n.
+order|sipariş; sıra|n.
+other|diğer|adj.
+our|bizim|det.
+out|dışarı|adv.
+outside|dışarıda|adv.
+over|üzerinde, üstünden|prep.
+own|kendi|adj.
+page|sayfa|n.
+paint|boyamak|v.
+painting|tablo, resim|n.
+pair|çift|n.
+paper|kağıt|n.
+paragraph|paragraf|n.
+parent|ebeveyn|n.
+park|park|n.
+part|parça, bölüm|n.
+partner|partner, ortak|n.
+party|parti|n.
+passport|pasaport|n.
+past|geçmiş|n.
+pay|ödemek|v.
+pen|tükenmez kalem|n.
+pencil|kurşun kalem|n.
+people|insanlar|n.
+pepper|biber|n.
+perfect|mükemmel|adj.
+period|dönem, süre|n.
+person|kişi|n.
+personal|kişisel|adj.
+phone|telefon|n.
+photo|fotoğraf|n.
+photograph|fotoğraf|n.
+phrase|ifade, söz öbeği|n.
+piano|piyano|n.
+picture|resim|n.
+piece|parça|n.
+pig|domuz|n.
+pink|pembe|adj.
+place|yer|n.
+plan|plan|n.
+plane|uçak|n.
+plant|bitki|n.
+play|oynamak; çalmak (müzik)|v.
+player|oyuncu|n.
+please|lütfen|exclam.
+point|nokta, puan|n.
+police|polis (teşkilat)|n.
+policeman|polis memuru (erkek)|n.
+pool|havuz|n.
+poor|fakir|adj.
+popular|popüler|adj.
+positive|olumlu|adj.
+possible|mümkün|adj.
+post|gönderi (sosyal medya); posta|n.
+potato|patates|n.
+pound|sterlin; libre|n.
+practice|pratik (isim)|n.
+practise/practice|pratik yapmak|v.
+prefer|tercih etmek|v.
+prepare|hazırlamak|v.
+present|hediye|n.
+pretty|güzel, hoş|adj.
+price|fiyat|n.
+probably|muhtemelen|adv.
+problem|sorun|n.
+product|ürün|n.
+programme/program|program|n.
+project|proje|n.
+purple|mor|adj.
+put|koymak|v.
+quarter|çeyrek|n.
+question|soru|n.
+quick|hızlı, çabuk|adj.
+quickly|hızlıca|adv.
+quiet|sessiz|adj.
+quite|oldukça|adv.
+radio|radyo|n.
+rain|yağmur|n.
+read|okumak|v.
+reader|okuyucu|n.
+reading|okuma|n.
+ready|hazır|adj.
+real|gerçek|adj.
+really|gerçekten|adv.
+reason|sebep|n.
+red|kırmızı|adj.
+relax|rahatlamak|v.
+remember|hatırlamak|v.
+repeat|tekrarlamak|v.
+report|rapor|n.
+restaurant|restoran|n.
+result|sonuç|n.
+return|geri dönmek|v.
+rice|pirinç, pilav|n.
+rich|zengin|adj.
+ride|binmek (bisiklet, at)|v.
+right|sağ; doğru|adj.
+river|nehir|n.
+road|yol|n.
+room|oda|n.
+routine|rutin|n.
+rule|kural|n.
+run|koşmak|v.
+sad|üzgün|adj.
+salad|salata|n.
+salt|tuz|n.
+same|aynı|adj.
+sandwich|sandviç|n.
+Saturday|Cumartesi|n.
+say|söylemek, demek|v.
+school|okul|n.
+science|bilim|n.
+scientist|bilim insanı|n.
+sea|deniz|n.
+second|ikinci|num.
+second|saniye|n.
+section|bölüm, kısım|n.
+see|görmek|v.
+sell|satmak|v.
+send|göndermek|v.
+sentence|cümle|n.
+September|Eylül|n.
+seven|yedi|num.
+seventeen|on yedi|num.
+seventy|yetmiş|num.
+share|paylaşmak|v.
+she|o (kadın)|pron.
+sheep|koyun|n.
+shirt|gömlek|n.
+shoe|ayakkabı|n.
+shop|dükkan|n.
+shopping|alışveriş|n.
+short|kısa|adj.
+should|-meli (tavsiye)|modal
+show|göstermek|v.
+shower|duş|n.
+sick|hasta|adj.
+similar|benzer|adj.
+sing|şarkı söylemek|v.
+singer|şarkıcı|n.
+sister|kız kardeş|n.
+sit|oturmak|v.
+situation|durum|n.
+six|altı|num.
+sixteen|on altı|num.
+sixty|altmış|num.
+skill|beceri|n.
+skirt|etek|n.
+sleep|uyumak|v.
+slow|yavaş|adj.
+small|küçük|adj.
+snake|yılan|n.
+snow|kar|n.
+so|bu yüzden; çok|adv.
+some|biraz, bazı|det.
+somebody|biri, birisi|pron.
+someone|biri, birisi|pron.
+something|bir şey|pron.
+sometimes|bazen|adv.
+son|oğul|n.
+song|şarkı|n.
+soon|yakında|adv.
+sorry|üzgünüm, özür dilerim|adj.
+sound|ses|n.
+soup|çorba|n.
+south|güney|n.
+space|uzay; boşluk|n.
+speak|konuşmak (bir dili)|v.
+special|özel|adj.
+spell|hecelemek, harf harf söylemek|v.
+spelling|yazım, imla|n.
+spend|harcamak; geçirmek (zaman)|v.
+sport|spor|n.
+spring|ilkbahar|n.
+stand|ayakta durmak|v.
+star|yıldız|n.
+start|başlamak|v.
+statement|ifade, açıklama|n.
+station|istasyon|n.
+stay|kalmak|v.
+still|hala|adv.
+stop|durmak|v.
+story|hikaye|n.
+street|sokak|n.
+strong|güçlü|adj.
+student|öğrenci|n.
+study|ders çalışmak|v.
+style|tarz, stil|n.
+subject|konu; ders (branş)|n.
+success|başarı|n.
+sugar|şeker|n.
+summer|yaz|n.
+sun|güneş|n.
+Sunday|Pazar (gün)|n.
+supermarket|süpermarket|n.
+sure|emin|adj.
+sweater|kazak|n.
+swim|yüzmek|v.
+swimming|yüzme|n.
+table|masa|n.
+take|almak, götürmek|v.
+talk|konuşmak|v.
+tall|uzun boylu|adj.
+taxi|taksi|n.
+tea|çay|n.
+teach|öğretmek|v.
+teacher|öğretmen|n.
+team|takım|n.
+teenager|ergen, genç|n.
+telephone|telefon|n.
+television|televizyon|n.
+tell|anlatmak, söylemek|v.
+ten|on|num.
+tennis|tenis|n.
+terrible|berbat, korkunç|adj.
+test|test, sınav|n.
+text|metin|n.
+than|-den (karşılaştırma)|conj.
+thank|teşekkür etmek|v.
+thanks|teşekkürler|exclam.
+that|şu, o|det.
+the|belirli tanımlık (the)|art.
+theatre/theater|tiyatro|n.
+their|onların|det.
+them|onları|pron.
+then|sonra; o zaman|adv.
+there|orada|adv.
+they|onlar|pron.
+thing|şey|n.
+think|düşünmek|v.
+third|üçüncü|num.
+thirsty|susamış|adj.
+thirteen|on üç|num.
+thirty|otuz|num.
+this|bu|det.
+thousand|bin|num.
+three|üç|num.
+through|içinden, boyunca|prep.
+Thursday|Perşembe|n.
+ticket|bilet|n.
+time|zaman|n.
+tired|yorgun|adj.
+title|başlık|n.
+to|-e/-a (yönelme)|prep.
+today|bugün|adv.
+together|birlikte|adv.
+toilet|tuvalet|n.
+tomato|domates|n.
+tomorrow|yarın|adv.
+tonight|bu gece|adv.
+too|de/da; çok fazla|adv.
+tooth|diş|n.
+topic|konu|n.
+tourist|turist|n.
+town|kasaba|n.
+traffic|trafik|n.
+train|tren|n.
+travel|seyahat etmek|v.
+tree|ağaç|n.
+trip|gezi|n.
+trousers|pantolon|n.
+true|doğru, gerçek|adj.
+try|denemek|v.
+T-shirt/tshirt|tişört|n.
+Tuesday|Salı|n.
+turn|dönmek, çevirmek|v.
+TV|televizyon (kısaltma)|n.
+twelve|on iki|num.
+twenty|yirmi|num.
+twice|iki kez|adv.
+two|iki|num.
+type|tür, tip|n.
+umbrella|şemsiye|n.
+uncle|amca, dayı|n.
+under|altında|prep.
+understand|anlamak|v.
+university|üniversite|n.
+until|-e kadar|prep.
+up|yukarı|adv.
+upstairs|üst katta, yukarıda|adv.
+us|bizi, bize|pron.
+use|kullanmak|v.
+useful|faydalı|adj.
+usually|genellikle|adv.
+vacation|tatil (Amerikan)|n.
+vegetable|sebze|n.
+very|çok|adv.
+video|video|n.
+village|köy|n.
+visit|ziyaret etmek|v.
+visitor|ziyaretçi|n.
+wait|beklemek|v.
+waiter|garson|n.
+wake|uyanmak|v.
+walk|yürümek|v.
+wall|duvar|n.
+want|istemek|v.
+warm|ılık, sıcak|adj.
+wash|yıkamak|v.
+watch|izlemek|v.
+water|su|n.
+way|yol, yöntem|n.
+we|biz|pron.
+wear|giymek|v.
+weather|hava durumu|n.
+website|web sitesi|n.
+Wednesday|Çarşamba|n.
+week|hafta|n.
+weekend|hafta sonu|n.
+welcome|hoş geldiniz|exclam.
+well|iyi (zarf)|adv.
+west|batı|n.
+what|ne|pron.
+when|ne zaman|adv.
+where|nerede|adv.
+which|hangi|det.
+white|beyaz|adj.
+who|kim|pron.
+why|neden|adv.
+wife|karı, eş (kadın)|n.
+will|-ecek (gelecek zaman)|modal
+win|kazanmak (yarışma)|v.
+window|pencere|n.
+wine|şarap|n.
+winter|kış|n.
+with|ile|prep.
+without|-sız, olmadan|prep.
+woman|kadın|n.
+wonderful|harika|adj.
+word|kelime|n.
+work|çalışmak|v.
+worker|işçi|n.
+world|dünya|n.
+would|-erdi (koşul)|modal
+write|yazmak|v.
+writer|yazar|n.
+writing|yazı, yazma|n.
+wrong|yanlış|adj.
+yeah|evet (gündelik)|exclam.
+year|yıl|n.
+yellow|sarı|adj.
+yes|evet|exclam.
+yesterday|dün|adv.
+you|sen, siz|pron.
+young|genç|adj.
+your|senin, sizin|det.
+yourself|kendin|pron.
+</script>
+
+<script type="text/plain" id="A2">
+ability|yetenek|n.
+able|muktedir (be able to: -ebilmek)|adj.
+abroad|yurt dışında|adv.
+accept|kabul etmek|v.
+accident|kaza|n.
+according to|-e göre|prep.
+achieve|başarmak|v.
+act|davranmak; rol yapmak|v.
+active|aktif, etkin|adj.
+actually|aslında|adv.
+advantage|avantaj|n.
+adventure|macera|n.
+advertise|reklam yapmak|v.
+advertisement|reklam, ilan|n.
+advertising|reklamcılık|n.
+affect|etkilemek|v.
+against|karşı|prep.
+ah|ah!|exclam.
+airline|havayolu şirketi|n.
+alive|canlı, hayatta|adj.
+all right/alright|iyi, tamam|adj.
+allow|izin vermek|v.
+almost|neredeyse|adv.
+alone|yalnız|adj.
+along|boyunca|prep.
+already|zaten, çoktan|adv.
+alternative|alternatif|n.
+although|-e rağmen, gerçi|conj.
+among|arasında (çok kişi/şey)|prep.
+amount|miktar|n.
+ancient|antik, çok eski|adj.
+ankle|ayak bileği|n.
+anybody|herhangi biri|pron.
+any more/anymore|artık (olumsuz)|adv.
+anyway|neyse, yine de|adv.
+anywhere|herhangi bir yer|adv.
+app|uygulama (telefon)|n.
+appear|görünmek, ortaya çıkmak|v.
+appearance|görünüş|n.
+apply|başvurmak|v.
+architect|mimar|n.
+architecture|mimarlık|n.
+argue|tartışmak (kavga)|v.
+argument|tartışma, münakaşa|n.
+army|ordu|n.
+arrange|düzenlemek, ayarlamak|v.
+arrangement|düzenleme, ayarlama|n.
+asleep|uykuda|adj.
+assistant|asistan|n.
+athlete|atlet, sporcu|n.
+attack|saldırmak|v.
+attend|katılmak (toplantı, okul)|v.
+attention|dikkat|n.
+attractive|çekici|adj.
+audience|seyirci|n.
+author|yazar (kitap)|n.
+available|mevcut, müsait|adj.
+average|ortalama|adj.
+avoid|kaçınmak|v.
+award|ödül|n.
+awful|berbat|adj.
+background|arka plan, geçmiş|n.
+badly|kötü bir şekilde|adv.
+bar|bar|n.
+baseball|beyzbol|n.
+based|dayalı, merkezli|adj.
+basketball|basketbol|n.
+bean|fasulye|n.
+bear|ayı|n.
+beat|yenmek (rakibi)|v.
+beef|sığır eti|n.
+behave|davranmak|v.
+behaviour/behavior|davranış|n.
+belong|ait olmak|v.
+belt|kemer|n.
+benefit|fayda|n.
+billion|milyar|num.
+bin|çöp kutusu|n.
+biology|biyoloji|n.
+birth|doğum|n.
+biscuit|bisküvi|n.
+bit|biraz, parça|n.
+blank|boş (kağıt)|adj.
+blood|kan|n.
+blow|üflemek; esmek|v.
+board|tahta, pano|n.
+boil|kaynatmak|v.
+bone|kemik|n.
+borrow|ödünç almak|v.
+boss|patron|n.
+bottom|dip, alt|n.
+bowl|kase|n.
+brain|beyin|n.
+bridge|köprü|n.
+bright|parlak|adj.
+brilliant|parlak; harika|adj.
+broken|kırık|adj.
+brush|fırça|n.
+burn|yanmak, yakmak|v.
+businessman|iş adamı|n.
+button|düğme|n.
+camp|kamp|n.
+camping|kamp yapma|n.
+care|bakım, özen|n.
+careful|dikkatli|adj.
+carefully|dikkatlice|adv.
+carpet|halı|n.
+cartoon|çizgi film|n.
+case|durum, vaka|n.
+cash|nakit|n.
+castle|kale, şato|n.
+catch|yakalamak|v.
+cause|neden olmak|v.
+celebrate|kutlamak|v.
+celebrity|ünlü kişi|n.
+certain|kesin, emin|adj.
+certainly|kesinlikle|adv.
+chance|şans, fırsat|n.
+character|karakter|n.
+charity|hayır kurumu|n.
+chat|sohbet etmek|v.
+chef|aşçı, şef|n.
+chemistry|kimya|n.
+chip|patates kızartması (cips)|n.
+choice|seçim, tercih|n.
+church|kilise|n.
+cigarette|sigara|n.
+circle|daire, çember|n.
+classical|klasik|adj.
+clear|açık, net|adj.
+clearly|açıkça|adv.
+clever|zeki, akıllı|adj.
+climate|iklim|n.
+closed|kapalı|adj.
+clothing|giyim|n.
+cloud|bulut|n.
+coach|antrenör|n.
+coast|kıyı|n.
+code|kod|n.
+colleague|iş arkadaşı|n.
+collect|toplamak, biriktirmek|v.
+column|sütun|n.
+comedy|komedi|n.
+comfortable|rahat|adj.
+comment|yorum|n.
+communicate|iletişim kurmak|v.
+community|topluluk|n.
+compete|yarışmak|v.
+competition|yarışma, rekabet|n.
+complain|şikayet etmek|v.
+completely|tamamen|adv.
+condition|durum, koşul|n.
+conference|konferans|n.
+connect|bağlamak|v.
+connected|bağlantılı|adj.
+consider|düşünmek, göz önünde bulundurmak|v.
+contain|içermek|v.
+context|bağlam|n.
+continent|kıta|n.
+continue|devam etmek|v.
+control|kontrol|n.
+cooker|ocak, fırın|n.
+copy|kopyalamak|v.
+corner|köşe|n.
+correctly|doğru şekilde|adv.
+count|saymak|v.
+couple|çift (ikili)|n.
+cover|örtmek, kaplamak|v.
+crazy|çılgın|adj.
+creative|yaratıcı|adj.
+credit|kredi|n.
+crime|suç|n.
+criminal|suçlu|n.
+cross|karşıdan karşıya geçmek|v.
+crowd|kalabalık|n.
+crowded|kalabalık (yer)|adj.
+cry|ağlamak|v.
+cupboard|dolap|n.
+curly|kıvırcık|adj.
+cycle|bisiklete binmek|v.
+daily|günlük|adj.
+danger|tehlike|n.
+data|veri|n.
+dead|ölü|adj.
+deal|anlaşma|n.
+death|ölüm|n.
+decision|karar|n.
+deep|derin|adj.
+definitely|kesinlikle|adv.
+degree|derece; diploma|n.
+dentist|diş hekimi|n.
+department|bölüm, departman|n.
+depend|bağlı olmak|v.
+desert|çöl|n.
+designer|tasarımcı|n.
+destroy|yok etmek|v.
+detective|dedektif|n.
+develop|geliştirmek|v.
+device|cihaz|n.
+diary|günlük (defter)|n.
+differently|farklı şekilde|adv.
+digital|dijital|adj.
+direct|doğrudan|adj.
+direction|yön|n.
+director|yönetmen, müdür|n.
+disagree|katılmamak|v.
+disappear|kaybolmak|v.
+disaster|felaket|n.
+discover|keşfetmek|v.
+discovery|keşif|n.
+discussion|tartışma, görüşme|n.
+disease|hastalık|n.
+distance|mesafe|n.
+divorced|boşanmış|adj.
+document|belge|n.
+double|çift, iki kat|adj.
+download|indirmek (internet)|v.
+drama|drama|n.
+drawing|çizim|n.
+dream|rüya; hayal|n.
+driving|araba sürme|n.
+drop|düşürmek|v.
+drug|ilaç; uyuşturucu|n.
+dry|kuru|adj.
+earn|kazanmak (para)|v.
+earth|dünya (gezegen), toprak|n.
+easily|kolayca|adv.
+education|eğitim|n.
+effect|etki|n.
+either|ikisinden biri|det.
+electric|elektrikli|adj.
+electrical|elektriksel|adj.
+electricity|elektrik|n.
+electronic|elektronik|adj.
+employ|işe almak|v.
+employee|çalışan|n.
+employer|işveren|n.
+empty|boş|adj.
+ending|son, bitiş (hikaye)|n.
+energy|enerji|n.
+engine|motor|n.
+engineer|mühendis|n.
+enormous|devasa|adj.
+enter|girmek|v.
+environment|çevre|n.
+equipment|ekipman|n.
+error|hata|n.
+especially|özellikle|adv.
+essay|kompozisyon, deneme|n.
+everyday|gündelik|adj.
+everywhere|her yer|adv.
+evidence|kanıt|n.
+exact|tam, kesin|adj.
+exactly|tam olarak|adv.
+excellent|mükemmel|adj.
+except|hariç|prep.
+exist|var olmak|v.
+expect|beklemek (ummak)|v.
+experience|deneyim|n.
+experiment|deney|n.
+expert|uzman|n.
+explanation|açıklama|n.
+express|ifade etmek|v.
+expression|ifade|n.
+extreme|aşırı|adj.
+extremely|son derece|adv.
+factor|etken, faktör|n.
+factory|fabrika|n.
+fail|başarısız olmak|v.
+fair|adil|adj.
+fan|hayran|n.
+farming|tarım|n.
+fashion|moda|n.
+fear|korku|n.
+feature|özellik|n.
+feed|beslemek|v.
+female|dişi, kadın|adj.
+fiction|kurgu|n.
+field|tarla, alan|n.
+fight|kavga etmek, savaşmak|v.
+figure|rakam; figür|n.
+finally|sonunda|adv.
+finger|parmak|n.
+firstly|ilk olarak|adv.
+fishing|balık tutma|n.
+fit|uymak (beden); formda|v.
+fix|tamir etmek|v.
+flu|grip|n.
+flying|uçma|n.
+focus|odaklanmak|v.
+following|aşağıdaki, sonraki|adj.
+foreign|yabancı|adj.
+forest|orman|n.
+fork|çatal|n.
+formal|resmi|adj.
+fortunately|neyse ki|adv.
+forward|ileri|adv.
+fresh|taze|adj.
+fridge|buzdolabı|n.
+frog|kurbağa|n.
+furniture|mobilya|n.
+further|daha ileri|adv.
+gallery|galeri|n.
+gap|boşluk|n.
+gas|gaz|n.
+gate|kapı (bahçe), geçit|n.
+general|genel|adj.
+gift|hediye|n.
+goal|hedef; gol|n.
+god|tanrı|n.
+gold|altın|n.
+golf|golf|n.
+government|hükümet|n.
+grass|çimen|n.
+greet|selamlamak|v.
+ground|yer, zemin|n.
+guest|misafir|n.
+guide|rehber|n.
+gun|silah|n.
+guy|adam, herif|n.
+habit|alışkanlık|n.
+hall|salon, koridor|n.
+happily|mutlu bir şekilde|adv.
+headache|baş ağrısı|n.
+heart|kalp|n.
+heat|ısı|n.
+heavy|ağır|adj.
+height|yükseklik, boy|n.
+helpful|yardımsever, faydalı|adj.
+hero|kahraman|n.
+hers|onunki (kadın)|pron.
+herself|kendisi (kadın)|pron.
+hide|saklanmak, saklamak|v.
+hill|tepe|n.
+himself|kendisi (erkek)|pron.
+hit|vurmak|v.
+hockey|hokey|n.
+hold|tutmak (elde)|v.
+hole|delik|n.
+huge|kocaman|adj.
+human|insan|n.
+hurt|incitmek, acımak|v.
+ideal|ideal|adj.
+identify|tanımlamak, belirlemek|v.
+ill|hasta|adj.
+illness|hastalık|n.
+image|görüntü, imaj|n.
+immediately|hemen|adv.
+impossible|imkansız|adj.
+included|dahil|adj.
+including|dahil olmak üzere|prep.
+increase|artırmak, artmak|v.
+incredible|inanılmaz|adj.
+independent|bağımsız|adj.
+individual|birey|n.
+industry|sanayi, endüstri|n.
+informal|resmi olmayan|adj.
+injury|yaralanma|n.
+insect|böcek|n.
+inside|içeride|adv.
+instead|onun yerine|adv.
+instruction|talimat|n.
+instructor|eğitmen|n.
+instrument|enstrüman, alet|n.
+intelligent|zeki|adj.
+international|uluslararası|adj.
+introduction|giriş; tanıtım|n.
+invent|icat etmek|v.
+invention|icat|n.
+invitation|davetiye, davet|n.
+invite|davet etmek|v.
+involve|içermek, dahil etmek|v.
+item|madde, öğe|n.
+itself|kendisi (cansız)|pron.
+jam|reçel|n.
+jazz|caz|n.
+jewellery/jewelry|mücevher|n.
+joke|şaka|n.
+journalist|gazeteci|n.
+jump|zıplamak|v.
+kid|çocuk (gündelik)|n.
+kill|öldürmek|v.
+king|kral|n.
+knee|diz|n.
+knife|bıçak|n.
+knock|kapıyı çalmak|v.
+knowledge|bilgi (birikim)|n.
+lab|laboratuvar|n.
+lady|hanımefendi|n.
+lake|göl|n.
+lamp|lamba|n.
+laptop|dizüstü bilgisayar|n.
+last|sürmek (devam etmek)|v.
+laughter|kahkaha|n.
+law|kanun, hukuk|n.
+lawyer|avukat|n.
+lazy|tembel|adj.
+lead|liderlik etmek, yönetmek|v.
+leader|lider|n.
+learning|öğrenme|n.
+least|en az|det.
+lecture|ders (konferans)|n.
+lemon|limon|n.
+lend|ödünç vermek|v.
+less|daha az|det.
+level|seviye|n.
+lifestyle|yaşam tarzı|n.
+lift|kaldırmak; asansör|v.
+light|hafif|adj.
+likely|muhtemel|adj.
+link|bağlantı|n.
+listener|dinleyici|n.
+lock|kilitlemek|v.
+lorry|kamyon (İngiliz)|n.
+lost|kayıp|adj.
+loud|yüksek sesli|adj.
+loudly|yüksek sesle|adv.
+lovely|hoş, sevimli|adj.
+low|alçak, düşük|adj.
+luck|şans|n.
+lucky|şanslı|adj.
+mail|posta|n.
+major|büyük, önemli|adj.
+male|erkek (cinsiyet)|adj.
+manage|yönetmek; başarmak|v.
+manager|yönetici, müdür|n.
+manner|tavır, tarz|n.
+mark|not (puan), işaret|n.
+marry|evlenmek|v.
+material|malzeme|n.
+mathematics|matematik|n.
+maths/math|matematik (kısaltma)|n.
+matter|önemli olmak|v.
+may|-ebilir (olasılık)|modal
+media|medya|n.
+medical|tıbbi|adj.
+medicine|ilaç; tıp|n.
+memory|hafıza; anı|n.
+mention|bahsetmek|v.
+metal|metal|n.
+method|yöntem|n.
+middle|orta|n.
+might|-ebilir (düşük olasılık)|modal
+mind|zihin, akıl|n.
+mine|benimki|pron.
+mirror|ayna|n.
+missing|kayıp, eksik|adj.
+mobile|cep telefonu; taşınabilir|n.
+monkey|maymun|n.
+moon|ay (gökyüzü)|n.
+mostly|çoğunlukla|adv.
+motorcycle|motosiklet|n.
+movement|hareket|n.
+musical|müzikal|adj.
+musician|müzisyen|n.
+myself|kendim|pron.
+narrow|dar|adj.
+national|ulusal|adj.
+nature|doğa|n.
+nearly|neredeyse|adv.
+necessary|gerekli|adj.
+neck|boyun|n.
+neither|hiçbiri (ikisinden)|det.
+nervous|gergin|adj.
+network|ağ|n.
+noise|gürültü|n.
+noisy|gürültülü|adj.
+none|hiçbiri|pron.
+normal|normal|adj.
+normally|normalde|adv.
+notice|fark etmek|v.
+novel|roman|n.
+nowhere|hiçbir yer|adv.
+nut|fındık, kuruyemiş|n.
+ocean|okyanus|n.
+offer|teklif etmek|v.
+officer|memur, subay|n.
+oil|yağ; petrol|n.
+onto|üstüne|prep.
+opportunity|fırsat|n.
+option|seçenek|n.
+ordinary|sıradan|adj.
+organization/organisation|kuruluş, örgüt|n.
+organize/organise|düzenlemek, organize etmek|v.
+original|orijinal, özgün|adj.
+ourselves|kendimiz|pron.
+oven|fırın|n.
+owner|sahip|n.
+pack|paketlemek, bavul hazırlamak|v.
+pain|ağrı, acı|n.
+painter|ressam|n.
+palace|saray|n.
+pants|pantolon (Amerikan); külot|n.
+parking|park etme, otopark|n.
+particular|belirli, özel|adj.
+pass|geçmek|v.
+passenger|yolcu|n.
+patient|hasta (hastanede)|n.
+pattern|desen, kalıp|n.
+peace|barış|n.
+penny|peni|n.
+per|başına|prep.
+per cent/percent|yüzde|n.
+perform|sahne almak, gerçekleştirmek|v.
+perhaps|belki|adv.
+permission|izin|n.
+personality|kişilik|n.
+pet|evcil hayvan|n.
+petrol|benzin|n.
+physical|fiziksel|adj.
+physics|fizik|n.
+pick|seçmek; toplamak|v.
+pilot|pilot|n.
+planet|gezegen|n.
+plastic|plastik|n.
+plate|tabak|n.
+platform|peron, platform|n.
+pleased|memnun|adj.
+pocket|cep|n.
+polite|kibar|adj.
+pollution|kirlilik|n.
+pop|pop (müzik)|n.
+population|nüfus|n.
+position|pozisyon, konum|n.
+possession|sahip olunan şey, mülk|n.
+possibility|olasılık|n.
+poster|afiş, poster|n.
+power|güç|n.
+predict|tahmin etmek (gelecek)|v.
+president|başkan|n.
+prevent|önlemek|v.
+print|yazdırmak|v.
+printer|yazıcı|n.
+prison|hapishane|n.
+prize|ödül (yarışma)|n.
+process|süreç|n.
+produce|üretmek|v.
+professional|profesyonel|adj.
+professor|profesör|n.
+profile|profil|n.
+program|program (bilgisayar)|n.
+progress|ilerleme|n.
+promise|söz vermek|v.
+pronounce|telaffuz etmek|v.
+protect|korumak|v.
+provide|sağlamak|v.
+pub|bar, birahane|n.
+public|halka açık, kamu|adj.
+publish|yayımlamak|v.
+pull|çekmek|v.
+purpose|amaç|n.
+push|itmek|v.
+quality|kalite|n.
+quantity|miktar, nicelik|n.
+queen|kraliçe|n.
+quietly|sessizce|adv.
+race|yarış|n.
+railway|demiryolu|n.
+raise|yükseltmek, kaldırmak|v.
+rate|oran|n.
+rather|oldukça; tercihen|adv.
+reach|ulaşmak|v.
+react|tepki vermek|v.
+realize/realise|fark etmek, anlamak|v.
+receive|almak (teslim)|v.
+recent|yakın zamandaki|adj.
+recently|son zamanlarda|adv.
+reception|resepsiyon|n.
+recipe|yemek tarifi|n.
+recognize/recognise|tanımak|v.
+recommend|tavsiye etmek|v.
+record|kaydetmek|v.
+recording|kayıt|n.
+recycle|geri dönüştürmek|v.
+reduce|azaltmak|v.
+refer|atıfta bulunmak, bahsetmek|v.
+refuse|reddetmek|v.
+region|bölge|n.
+regular|düzenli|adj.
+relationship|ilişki|n.
+remove|kaldırmak, çıkarmak|v.
+repair|onarmak|v.
+replace|değiştirmek, yerine koymak|v.
+reply|yanıt vermek|v.
+reporter|muhabir|n.
+request|rica, talep|n.
+research|araştırma|n.
+researcher|araştırmacı|n.
+respond|cevap vermek, tepki vermek|v.
+response|yanıt, tepki|n.
+rest|geri kalan|n.
+rest|dinlenmek|v.
+review|inceleme, eleştiri|n.
+ring|yüzük|n.
+ring|çalmak (telefon, zil)|v.
+rise|yükselmek|v.
+rock|kaya|n.
+rock|rock (müzik)|n.
+role|rol|n.
+roof|çatı|n.
+round|yuvarlak|adj.
+route|güzergah|n.
+rubbish|çöp|n.
+rude|kaba|adj.
+runner|koşucu|n.
+running|koşu|n.
+sadly|maalesef; üzgünce|adv.
+safe|güvenli|adj.
+sail|yelken açmak|v.
+sailing|yelkencilik|n.
+salary|maaş|n.
+sale|satış; indirim|n.
+sauce|sos|n.
+save|kurtarmak; biriktirmek|v.
+scared|korkmuş|adj.
+scary|korkutucu|adj.
+scene|sahne (film)|n.
+schedule|program, takvim|n.
+score|skor|n.
+screen|ekran|n.
+search|aramak (bir şeyi)|v.
+season|mevsim|n.
+seat|koltuk, oturak|n.
+secondly|ikinci olarak|adv.
+secret|sır|n.
+secretary|sekreter|n.
+seem|görünmek (gibi)|v.
+sense|his, duyu|n.
+separate|ayrı|adj.
+series|dizi|n.
+serious|ciddi|adj.
+serve|servis yapmak, hizmet etmek|v.
+service|hizmet|n.
+several|birkaç|det.
+shake|sallamak|v.
+shall|-elim mi? (öneri)|modal
+shape|şekil|n.
+sheet|çarşaf; yaprak (kağıt)|n.
+ship|gemi|n.
+shoulder|omuz|n.
+shout|bağırmak|v.
+shut|kapatmak|v.
+side|yan, taraf|n.
+sign|işaret, tabela|n.
+silver|gümüş|n.
+simple|basit|adj.
+since|-den beri|prep.
+singing|şarkı söyleme|n.
+single|bekar; tek|adj.
+sir|efendim, beyefendi|n.
+site|site, alan|n.
+size|boyut, beden|n.
+ski|kayak yapmak|v.
+skiing|kayak|n.
+skin|cilt, deri|n.
+sky|gökyüzü|n.
+slowly|yavaşça|adv.
+smartphone|akıllı telefon|n.
+smell|koklamak; kokmak|v.
+smile|gülümsemek|v.
+smoke|duman; sigara içmek|n.
+smoking|sigara içme|n.
+soap|sabun|n.
+soccer|futbol (Amerikan)|n.
+social|sosyal|adj.
+society|toplum|n.
+sock|çorap|n.
+soft|yumuşak|adj.
+soldier|asker|n.
+solution|çözüm|n.
+solve|çözmek|v.
+somewhere|bir yerde|adv.
+sort|tür, çeşit|n.
+source|kaynak|n.
+speaker|konuşmacı; hoparlör|n.
+specific|belirli, özel|adj.
+speech|konuşma (nutuk)|n.
+speed|hız|n.
+spider|örümcek|n.
+spoon|kaşık|n.
+square|kare; meydan|n.
+stage|sahne (tiyatro); aşama|n.
+stair|merdiven basamağı|n.
+stamp|pul|n.
+state|eyalet; devlet|n.
+steal|çalmak (hırsızlık)|v.
+step|adım|n.
+stomach|mide|n.
+stone|taş|n.
+store|mağaza|n.
+storm|fırtına|n.
+straight|düz|adj.
+strange|garip|adj.
+strategy|strateji|n.
+stress|stres|n.
+structure|yapı|n.
+stupid|aptal|adj.
+succeed|başarılı olmak|v.
+successful|başarılı|adj.
+such|böyle, öyle|det.
+suddenly|aniden|adv.
+suggest|önermek|v.
+suggestion|öneri|n.
+suit|takım elbise|n.
+support|desteklemek|v.
+suppose|sanmak, farz etmek|v.
+surprise|sürpriz|n.
+surprised|şaşırmış|adj.
+surprising|şaşırtıcı|adj.
+survey|anket|n.
+sweet|tatlı|adj.
+symbol|sembol|n.
+system|sistem|n.
+tablet|tablet|n.
+target|hedef|n.
+task|görev|n.
+taste|tat|n.
+teaching|öğretmenlik, öğretim|n.
+technology|teknoloji|n.
+teenage|gençlik çağındaki|adj.
+temperature|sıcaklık|n.
+term|dönem; terim|n.
+themselves|kendileri|pron.
+thick|kalın|adj.
+thief|hırsız|n.
+thin|ince, zayıf|adj.
+thinking|düşünme|n.
+thought|düşünce|n.
+throw|atmak, fırlatmak|v.
+tidy|düzenli, toplu|adj.
+tie|kravat|n.
+tip|bahşiş; ipucu|n.
+tool|alet|n.
+top|tepe, üst|n.
+touch|dokunmak|v.
+tour|tur|n.
+tourism|turizm|n.
+towards|-e doğru|prep.
+towel|havlu|n.
+tower|kule|n.
+toy|oyuncak|n.
+track|iz; parkur|n.
+tradition|gelenek|n.
+traditional|geleneksel|adj.
+train|eğitmek, antrenman yapmak|v.
+trainer|antrenör; spor ayakkabısı|n.
+training|eğitim, antrenman|n.
+transport|ulaşım|n.
+traveller/traveler|gezgin, yolcu|n.
+trouble|sorun, dert|n.
+truck|kamyon|n.
+twin|ikiz|n.
+typical|tipik|adj.
+underground|yeraltı; metro|adj.
+understanding|anlayış|n.
+unfortunately|maalesef|adv.
+unhappy|mutsuz|adj.
+uniform|üniforma|n.
+unit|ünite, birim|n.
+united|birleşik|adj.
+unusual|alışılmadık|adj.
+used to|eskiden ...-erdi|modal
+user|kullanıcı|n.
+usual|olağan, her zamanki|adj.
+valley|vadi|n.
+van|minibüs, kamyonet|n.
+variety|çeşitlilik|n.
+vehicle|araç, taşıt|n.
+view|manzara; görüş|n.
+virus|virüs|n.
+voice|ses (insan sesi)|n.
+war|savaş|n.
+washing|çamaşır|n.
+wave|dalga|n.
+weak|zayıf, güçsüz|adj.
+web|ağ (web)|n.
+wedding|düğün|n.
+weight|ağırlık|n.
+wet|ıslak|adj.
+wheel|tekerlek|n.
+while|-iken|conj.
+whole|bütün, tüm|adj.
+whose|kimin|pron.
+wide|geniş|adj.
+wild|vahşi|adj.
+wind|rüzgar|n.
+winner|kazanan|n.
+wish|dilemek|v.
+wood|odun, tahta|n.
+wooden|tahta (yapılmış)|adj.
+working|çalışma, çalışan|adj.
+worried|endişeli|adj.
+worry|endişelenmek|v.
+worse|daha kötü|adj.
+worst|en kötü|adj.
+wow|vay!|exclam.
+yet|henüz|adv.
+yours|seninki|pron.
+zero|sıfır|num.
+</script>
+
+<script>
+const KEY='oxfordA1A2_v1', TARGET=5;
+function parse(id){
+  return document.getElementById(id).textContent.trim().split('\n').map(l=>{
+    const [en,tr,pos]=l.split('|');
+    return {id:id+':'+en+':'+tr, lvl:id, en:en.trim(), tr:tr.trim(), pos:(pos||'').trim(),
+            answers:en.split('/').map(s=>norm(s))};
+  });
+}
+function norm(s){return s.toLowerCase().replace(/[’`]/g,"'").replace(/[.!?]/g,'').replace(/\s+/g,' ').trim()}
+const WORDS=[...parse('A1'),...parse('A2')];
+// Aynı Türkçe anlamı paylaşan kelimeler birbirinin cevabı sayılır (ör. film/movie)
+const byTr={};
+WORDS.forEach(w=>(byTr[w.tr]=byTr[w.tr]||[]).push(...w.answers));
+
+let st=JSON.parse(localStorage.getItem(KEY)||'{}');
+st.p=st.p||{}; st.wrong=st.wrong||{}; st.mode=st.mode||'A1';
+const save=()=>localStorage.setItem(KEY,JSON.stringify(st));
+const prog=w=>st.p[w.id]||0;
+const learned=w=>prog(w)>=TARGET;
+
+let cur=null, answered=false, recent=[];
+const $=id=>document.getElementById(id);
+
+function pool(){
+  let ws;
+  if(st.mode==='WRONG') ws=WORDS.filter(w=>st.wrong[w.id]&&!learned(w));
+  else ws=WORDS.filter(w=>(st.mode==='ALL'||w.lvl===st.mode)&&!learned(w));
+  return ws;
+}
+function pick(){
+  let ws=pool();
+  if(!ws.length) return null;
+  let c=ws.filter(w=>!recent.includes(w.id));
+  if(!c.length) c=ws;
+  // Biraz bilinen ve yanlış yapılan kelimelere öncelik: ağırlıklı seçim
+  const weights=c.map(w=>1+(st.wrong[w.id]?2:0)+(prog(w)>0?1.5:0));
+  let r=Math.random()*weights.reduce((a,b)=>a+b,0);
+  for(let i=0;i<c.length;i++){r-=weights[i];if(r<=0)return c[i]}
+  return c[c.length-1];
+}
+function next(){
+  cur=pick(); answered=false;
+  $('fb').className='fb'; $('fb').innerHTML='';
+  $('ans').value=''; $('ans').disabled=false; $('check').textContent='Kontrol et';
+  if(!cur){
+    $('qTr').textContent= st.mode==='WRONG'?'Yanlış listen boş 🎉':'Bu bölümdeki tüm kelimeleri ezberledin! 🎉';
+    $('qPos').textContent=''; $('dots').innerHTML=''; $('lvl').textContent=''; $('ans').disabled=true;
+  } else {
+    recent.push(cur.id); if(recent.length>15) recent.shift();
+    $('qTr').textContent=cur.tr; $('qPos').textContent=cur.pos;
+    $('lvl').textContent=cur.lvl+(st.wrong[cur.id]?' · daha önce yanlış ('+st.wrong[cur.id]+')':'');
+    drawDots(); $('ans').focus();
+  }
+  stats();
+}
+function drawDots(){
+  $('dots').innerHTML=Array.from({length:TARGET},(_,i)=>`<i class="${i<prog(cur)?'f':''}"></i>`).join('');
+}
+function check(giveUp){
+  if(!cur) return;
+  if(answered){next();return}
+  const a=norm($('ans').value);
+  if(!a && !giveUp) return;
+  answered=true; $('ans').disabled=true; $('check').textContent='Sonraki →';
+  const ok=!giveUp && (cur.answers.includes(a) || byTr[cur.tr].includes(a));
+  if(ok){
+    st.p[cur.id]=prog(cur)+1;
+    let msg=`✓ Doğru! <b>${cur.en}</b> (${prog(cur)}/${TARGET})`;
+    if(learned(cur)){ delete st.wrong[cur.id]; msg+=' — <b>Ezberlendi!</b> 🎉'; }
+    $('fb').className='fb ok'; $('fb').innerHTML=msg;
+  } else {
+    st.wrong[cur.id]=(st.wrong[cur.id]||0)+1;
+    $('fb').className='fb bad';
+    $('fb').innerHTML=(giveUp?'Doğru cevap: ':`✗ Yanlış${a?' ("'+escapeHtml(a)+'")':''}. Doğrusu: `)+`<b>${cur.en}</b> — yanlışlarına eklendi.`;
+  }
+  save(); drawDots(); stats(); $('check').focus();
+}
+function escapeHtml(s){return s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function stats(){
+  const scope=st.mode==='A1'||st.mode==='A2'?WORDS.filter(w=>w.lvl===st.mode):WORDS;
+  const L=scope.filter(learned).length;
+  $('sTotal').textContent=scope.length;
+  $('sLearned').textContent=L;
+  $('sWork').textContent=scope.filter(w=>prog(w)>0&&!learned(w)).length;
+  $('sWrong').textContent=WORDS.filter(w=>st.wrong[w.id]&&!learned(w)).length;
+  $('pbar').style.width=(100*L/scope.length)+'%';
+  $('cnt').textContent=pool().length+' kelime kaldı';
+}
+function showList(type){
+  $('quiz').style.display='none'; $('listView').style.display='block';
+  let ws;
+  if(type==='wrongList'){
+    $('listTitle').textContent='Yanlış yaptığın kelimeler';
+    ws=WORDS.filter(w=>st.wrong[w.id]&&!learned(w)).sort((a,b)=>st.wrong[b.id]-st.wrong[a.id]);
+    $('list').innerHTML=ws.length?ws.map(w=>`<div class="item"><span><b>${w.en}</b> — ${w.tr}</span><small>${st.wrong[w.id]} yanlış · ${prog(w)}/${TARGET}</small></div>`).join(''):'<div class="empty">Henüz yanlış yok.</div>';
+  } else {
+    $('listTitle').textContent='Ezberlediğin kelimeler';
+    ws=WORDS.filter(learned);
+    $('list').innerHTML=ws.length?ws.map(w=>`<div class="item"><span><b>${w.en}</b> — ${w.tr}</span><small>${w.lvl}</small></div>`).join(''):'<div class="empty">Henüz ezberlenen kelime yok.</div>';
+  }
+}
+function showQuiz(){ $('listView').style.display='none'; $('quiz').style.display='block'; }
+
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
+  if(b.dataset.view){showList(b.dataset.view);return}
+  st.mode=b.dataset.mode; save(); recent=[];
+  document.querySelectorAll('.tabs button[data-mode]').forEach(x=>x.classList.toggle('on',x===b));
+  showQuiz(); next();
+});
+document.querySelectorAll('.tabs button[data-mode]').forEach(x=>x.classList.toggle('on',x.dataset.mode===st.mode));
+$('check').onclick=()=>check(false);
+$('skip').onclick=()=>check(true);
+$('hint').onclick=()=>{ if(cur&&!answered){const e=cur.en.split('/')[0]; $('fb').className='fb ok'; $('fb').textContent=`İpucu: ${e[0]}${'_'.repeat(e.length-1)} (${e.length} harf)`; $('ans').focus();} };
+$('ans').addEventListener('keydown',e=>{if(e.key==='Enter')check(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&answered&&document.activeElement!==$('ans')&&document.activeElement.tagName!=='BUTTON'){e.preventDefault();next()}});
+$('back').onclick=showQuiz;
+$('reset').onclick=()=>{ if(confirm('Tüm ilerleme ve yanlış listesi silinsin mi?')){st={p:{},wrong:{},mode:st.mode};save();next();} };
+next();
+</script>
+</body>
+</html>
