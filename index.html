@@ -27,8 +27,13 @@
   .dots{display:flex;gap:5px;margin-bottom:16px}
   .dots i{width:14px;height:14px;border-radius:50%;background:var(--line)}
   .dots i.f{background:var(--ok)}
-  input{width:100%;font-size:20px;padding:12px 14px;border:2px solid var(--line);border-radius:10px;outline:none}
-  input:focus{border-color:var(--acc)}
+  .opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .opt{font-size:19px;padding:16px 10px;border:2px solid var(--line);border-radius:10px;background:#fff;cursor:pointer;color:var(--ink)}
+  .opt:hover:not(:disabled){border-color:var(--acc)}
+  .opt:disabled{cursor:default}
+  .opt.right{background:#e6f4ec;border-color:var(--ok);color:var(--ok);font-weight:700}
+  .opt.wrongpick{background:#fbe9e7;border-color:var(--bad);color:var(--bad)}
+  @media(max-width:420px){.opts{grid-template-columns:1fr}}
   .row{display:flex;gap:8px;margin-top:10px}
   .row button{flex:1;padding:12px;font-size:16px;border-radius:10px;border:0;cursor:pointer}
   .primary{background:var(--acc);color:#fff}
@@ -47,7 +52,7 @@
 <body>
 <div class="wrap">
   <h1>Oxford 3000 · A1–A2 Kelime Testi</h1>
-  <div class="sub">Türkçesini gör, İngilizcesini yaz. Bir kelime <b>5 kez</b> doğru bilinince ezberlenmiş sayılır.</div>
+  <div class="sub">Türkçesini gör, doğru İngilizcesini seç (1–4 tuşları da çalışır). Bir kelime <b>5 kez</b> doğru bilinince ezberlenmiş sayılır.</div>
 
   <div class="stats">
     <div class="stat"><b id="sTotal">0</b><span>Toplam</span></div>
@@ -71,11 +76,10 @@
     <div class="tr" id="qTr"></div>
     <div class="pos" id="qPos"></div>
     <div class="dots" id="dots"></div>
-    <input id="ans" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="İngilizcesini yaz, Enter'a bas">
+    <div class="opts" id="opts"></div>
     <div class="row">
-      <button class="ghost" id="hint">İpucu</button>
       <button class="ghost" id="skip">Bilmiyorum</button>
-      <button class="primary" id="check">Kontrol et</button>
+      <button class="primary" id="check" style="display:none">Sonraki →</button>
     </div>
     <div class="fb" id="fb"></div>
   </div>
@@ -1835,42 +1839,59 @@ function pick(){
   for(let i=0;i<c.length;i++){r-=weights[i];if(r<=0)return c[i]}
   return c[c.length-1];
 }
+function distractors(w){
+  const bad=new Set(byTr[w.tr]);
+  const used=new Set();
+  const ok=x=>x.tr!==w.tr && !x.answers.some(a=>bad.has(a)) && !used.has(x.en.split('/')[0]);
+  const shuffle=a=>a.sort(()=>Math.random()-.5);
+  const out=[];
+  for(const src of [WORDS.filter(x=>x.pos===w.pos&&x.lvl===w.lvl),WORDS.filter(x=>x.pos===w.pos),WORDS]){
+    for(const x of shuffle(src.slice())){ if(out.length>=3)break; if(ok(x)){out.push(x.en.split('/')[0]);used.add(x.en.split('/')[0]);} }
+  }
+  return out;
+}
 function next(){
   cur=pick(); answered=false;
   $('fb').className='fb'; $('fb').innerHTML='';
-  $('ans').value=''; $('ans').disabled=false; $('check').textContent='Kontrol et';
+  $('check').style.display='none'; $('skip').style.display='';
+  $('opts').innerHTML='';
   if(!cur){
     $('qTr').textContent= st.mode==='WRONG'?'Yanlış listen boş 🎉':'Bu bölümdeki tüm kelimeleri ezberledin! 🎉';
-    $('qPos').textContent=''; $('dots').innerHTML=''; $('lvl').textContent=''; $('ans').disabled=true;
+    $('qPos').textContent=''; $('dots').innerHTML=''; $('lvl').textContent=''; $('skip').style.display='none';
   } else {
     recent.push(cur.id); if(recent.length>15) recent.shift();
     $('qTr').textContent=cur.tr; $('qPos').textContent=cur.pos;
     $('lvl').textContent=cur.lvl+(st.wrong[cur.id]?' · daha önce yanlış ('+st.wrong[cur.id]+')':'');
-    drawDots(); $('ans').focus();
+    const correct=cur.en.split('/')[0];
+    const choices=[correct,...distractors(cur)].sort(()=>Math.random()-.5);
+    $('opts').innerHTML=choices.map((c,i)=>`<button class="opt" data-v="${escapeHtml(c)}">${i+1}) ${escapeHtml(c)}</button>`).join('');
+    $('opts').querySelectorAll('.opt').forEach(b=>b.onclick=()=>check(b));
+    drawDots();
   }
   stats();
 }
 function drawDots(){
   $('dots').innerHTML=Array.from({length:TARGET},(_,i)=>`<i class="${i<prog(cur)?'f':''}"></i>`).join('');
 }
-function check(giveUp){
-  if(!cur) return;
-  if(answered){next();return}
-  const a=norm($('ans').value);
-  if(!a && !giveUp) return;
-  answered=true; $('ans').disabled=true; $('check').textContent='Sonraki →';
-  const ok=!giveUp && (cur.answers.includes(a) || byTr[cur.tr].includes(a));
+function check(btn){
+  if(!cur||answered) return;
+  answered=true;
+  const correct=cur.en.split('/')[0];
+  const ok=!!btn && btn.dataset.v===correct;
+  $('opts').querySelectorAll('.opt').forEach(b=>{b.disabled=true; if(b.dataset.v===correct)b.classList.add('right');});
+  if(btn&&!ok) btn.classList.add('wrongpick');
   if(ok){
     st.p[cur.id]=prog(cur)+1;
-    let msg=`✓ Doğru! <b>${cur.en}</b> (${prog(cur)}/${TARGET})`;
+    let msg=`✓ Doğru! (${prog(cur)}/${TARGET})`;
     if(learned(cur)){ delete st.wrong[cur.id]; msg+=' — <b>Ezberlendi!</b> 🎉'; }
     $('fb').className='fb ok'; $('fb').innerHTML=msg;
   } else {
     st.wrong[cur.id]=(st.wrong[cur.id]||0)+1;
     $('fb').className='fb bad';
-    $('fb').innerHTML=(giveUp?'Doğru cevap: ':`✗ Yanlış${a?' ("'+escapeHtml(a)+'")':''}. Doğrusu: `)+`<b>${cur.en}</b> — yanlışlarına eklendi.`;
+    $('fb').innerHTML=`✗ Doğrusu: <b>${cur.en}</b> — yanlışlarına eklendi.`;
   }
-  save(); drawDots(); stats(); $('check').focus();
+  save(); drawDots(); stats();
+  $('skip').style.display='none'; $('check').style.display=''; $('check').focus();
 }
 function escapeHtml(s){return s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 function stats(){
@@ -1905,11 +1926,13 @@ document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
   showQuiz(); next();
 });
 document.querySelectorAll('.tabs button[data-mode]').forEach(x=>x.classList.toggle('on',x.dataset.mode===st.mode));
-$('check').onclick=()=>check(false);
-$('skip').onclick=()=>check(true);
-$('hint').onclick=()=>{ if(cur&&!answered){const e=cur.en.split('/')[0]; $('fb').className='fb ok'; $('fb').textContent=`İpucu: ${e[0]}${'_'.repeat(e.length-1)} (${e.length} harf)`; $('ans').focus();} };
-$('ans').addEventListener('keydown',e=>{if(e.key==='Enter')check(false)});
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&answered&&document.activeElement!==$('ans')&&document.activeElement.tagName!=='BUTTON'){e.preventDefault();next()}});
+$('check').onclick=()=>next();
+$('skip').onclick=()=>check(null);
+document.addEventListener('keydown',e=>{
+  if($('quiz').style.display==='none'||!cur) return;
+  if(!answered && /^[1-4]$/.test(e.key)){const b=$('opts').children[+e.key-1]; if(b)check(b);}
+  else if(answered && e.key==='Enter' && document.activeElement!==$('check')){e.preventDefault();next();}
+});
 $('back').onclick=showQuiz;
 $('reset').onclick=()=>{ if(confirm('Tüm ilerleme ve yanlış listesi silinsin mi?')){st={p:{},wrong:{},mode:st.mode};save();next();} };
 next();
