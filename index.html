@@ -25,7 +25,7 @@
   .tr{font-size:30px;font-weight:700;margin:6px 0 4px;line-height:1.2}
   .pos{color:var(--muted);font-size:14px;margin-bottom:16px}
   .dots{display:flex;gap:5px;margin-bottom:16px}
-  .dots i{width:14px;height:14px;border-radius:50%;background:var(--line)}
+  .dots i{width:12px;height:12px;border-radius:50%;background:var(--line)}
   .dots i.f{background:var(--ok)}
   .opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .opt{font-size:19px;padding:16px 10px;border:2px solid var(--line);border-radius:10px;background:#fff;cursor:pointer;color:var(--ink)}
@@ -52,7 +52,7 @@
 <body>
 <div class="wrap">
   <h1>Oxford 3000 · A1–A2 Kelime Testi</h1>
-  <div class="sub">Türkçesini gör, doğru İngilizcesini seç (1–4 tuşları da çalışır). Bir kelime <b>5 kez</b> doğru bilinince ezberlenmiş sayılır.</div>
+  <div class="sub">Türkçesini gör, doğru İngilizcesini seç (1–4 tuşları da çalışır). Bir kelime farklı zamanlarda <b>10 kez</b> doğru bilinince ezberlenmiş sayılır.</div>
 
   <div class="stats">
     <div class="stat"><b id="sTotal">0</b><span>Toplam</span></div>
@@ -1799,7 +1799,9 @@ zero|sıfır|num.
 </script>
 
 <script>
-const KEY='oxfordA1A2_v1', TARGET=5;
+const KEY='oxfordA1A2_v1', TARGET=10;
+// Doğru bilinen kelime bir sonraki soruluşa kadar bekler (dakika): tekrarlar farklı zamanlara yayılır
+const GAPS=[2,5,10,30,60,180,480,1440,2880];
 function parse(id){
   return document.getElementById(id).textContent.trim().split('\n').map(l=>{
     const [en,tr,pos]=l.split('|');
@@ -1814,7 +1816,7 @@ const byTr={};
 WORDS.forEach(w=>(byTr[w.tr]=byTr[w.tr]||[]).push(...w.answers));
 
 let st=JSON.parse(localStorage.getItem(KEY)||'{}');
-st.p=st.p||{}; st.wrong=st.wrong||{}; st.mode=st.mode||'A1';
+st.p=st.p||{}; st.wrong=st.wrong||{}; st.due=st.due||{}; st.mode=st.mode||'A1';
 const save=()=>localStorage.setItem(KEY,JSON.stringify(st));
 const prog=w=>st.p[w.id]||0;
 const learned=w=>prog(w)>=TARGET;
@@ -1829,8 +1831,11 @@ function pool(){
   return ws;
 }
 function pick(){
-  let ws=pool();
-  if(!ws.length) return null;
+  let all=pool();
+  if(!all.length) return null;
+  const now=Date.now();
+  let ws=all.filter(w=>!(st.due[w.id]>now));
+  if(!ws.length) return 'WAIT';
   let c=ws.filter(w=>!recent.includes(w.id));
   if(!c.length) c=ws;
   // Biraz bilinen ve yanlış yapılan kelimelere öncelik: ağırlıklı seçim
@@ -1852,6 +1857,14 @@ function distractors(w){
 }
 function next(){
   cur=pick(); answered=false;
+  if(cur==='WAIT'){
+    cur=null;
+    const t=Math.min(...pool().map(w=>st.due[w.id]));
+    $('fb').className='fb'; $('opts').innerHTML=''; $('check').style.display='none'; $('skip').style.display='none';
+    $('qTr').textContent='Şu an tekrar zamanı gelen kelime yok ⏳';
+    $('qPos').textContent='Sıradaki tekrar: '+new Date(t).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'})+' · Başka bir sekme seçebilirsin.';
+    $('dots').innerHTML=''; $('lvl').textContent=''; stats(); return;
+  }
   $('fb').className='fb'; $('fb').innerHTML='';
   $('check').style.display='none'; $('skip').style.display='';
   $('opts').innerHTML='';
@@ -1870,6 +1883,14 @@ function next(){
   }
   stats();
 }
+function speak(t){
+  if(!window.speechSynthesis) return;
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(t); u.lang='en-US'; u.rate=.85;
+  const v=speechSynthesis.getVoices().find(v=>/^en(-|_)US/i.test(v.lang))||speechSynthesis.getVoices().find(v=>/^en/i.test(v.lang));
+  if(v) u.voice=v;
+  speechSynthesis.speak(u);
+}
 function drawDots(){
   $('dots').innerHTML=Array.from({length:TARGET},(_,i)=>`<i class="${i<prog(cur)?'f':''}"></i>`).join('');
 }
@@ -1882,14 +1903,19 @@ function check(btn){
   if(btn&&!ok) btn.classList.add('wrongpick');
   if(ok){
     st.p[cur.id]=prog(cur)+1;
+    st.due[cur.id]=Date.now()+GAPS[Math.min(prog(cur)-1,GAPS.length-1)]*60000;
     let msg=`✓ Doğru! (${prog(cur)}/${TARGET})`;
     if(learned(cur)){ delete st.wrong[cur.id]; msg+=' — <b>Ezberlendi!</b> 🎉'; }
     $('fb').className='fb ok'; $('fb').innerHTML=msg;
   } else {
     st.wrong[cur.id]=(st.wrong[cur.id]||0)+1;
+    delete st.due[cur.id];
     $('fb').className='fb bad';
     $('fb').innerHTML=`✗ Doğrusu: <b>${cur.en}</b> — yanlışlarına eklendi.`;
   }
+  $('fb').innerHTML+=` <button class="ghost" id="say" style="border:0;border-radius:8px;padding:4px 10px;cursor:pointer">🔊 Dinle</button>`;
+  $('say').onclick=()=>speak(correct);
+  speak(correct);
   save(); drawDots(); stats();
   $('skip').style.display='none'; $('check').style.display=''; $('check').focus();
 }
@@ -1934,7 +1960,7 @@ document.addEventListener('keydown',e=>{
   else if(answered && e.key==='Enter' && document.activeElement!==$('check')){e.preventDefault();next();}
 });
 $('back').onclick=showQuiz;
-$('reset').onclick=()=>{ if(confirm('Tüm ilerleme ve yanlış listesi silinsin mi?')){st={p:{},wrong:{},mode:st.mode};save();next();} };
+$('reset').onclick=()=>{ if(confirm('Tüm ilerleme ve yanlış listesi silinsin mi?')){st={p:{},wrong:{},due:{},mode:st.mode};save();next();} };
 next();
 </script>
 </body>
